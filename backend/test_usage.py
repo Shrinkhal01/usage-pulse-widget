@@ -8,6 +8,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 import usage as up
 
@@ -31,6 +32,36 @@ class MacParsingTests(unittest.TestCase):
         self.assertIsNone(up.parse_idle_seconds("nothing"))
 
 
+class FrontAppTests(unittest.TestCase):
+    """Fake macOS answers to check plan A, plan B and the debug log."""
+
+    def fake_run(self, answers):
+        def run(cmd):
+            key = "appkit" if "JavaScript" in cmd else ("front" if cmd[-1] == "front" else "info")
+            return answers.get(key, ("", "not found"))
+        return run
+
+    def test_lsappinfo_works(self):
+        answers = {"front": ("ASN:0x0-0x1a01a:\n", ""), "info": ('"LSDisplayName"="Ghostty"\n', "")}
+        with mock.patch.object(up, "run", self.fake_run(answers)):
+            self.assertEqual(up.front_app(), "Ghostty")
+
+    def test_falls_back_to_appkit(self):
+        answers = {"front": ("[ NULL ]", ""), "appkit": ("Google Chrome\n", "")}
+        with mock.patch.object(up, "run", self.fake_run(answers)):
+            self.assertEqual(up.front_app(), "Google Chrome")
+
+    def test_both_fail_writes_debug_log(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "debug.log")
+            with mock.patch.object(up, "run", self.fake_run({"front": ("", "boom")})):
+                self.assertIsNone(up.front_app(log))
+            text = open(log).read()
+        self.assertIn("lsappinfo front", text)
+        self.assertIn("appkit", text)
+        self.assertIn("PATH=", text)
+
+
 class SampleTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -47,7 +78,7 @@ class SampleTests(unittest.TestCase):
         up.add_sample(self.data, t + datetime.timedelta(minutes=2), "Google Chrome", 500)   # idle
         up.add_sample(self.data, t + datetime.timedelta(minutes=3), None, None)            # unknown
         minutes = up.read_samples(self.data, [NOW.date()])
-        self.assertEqual(minutes, {"Terminal": 1, "Google Chrome": 1, "(idle)": 1, "(unknown)": 1})
+        self.assertEqual(minutes, {"Terminal": 1, "Google Chrome": 1, "(idle)": 1, "(not detected)": 1})
 
     def test_app_report_percentages(self):
         minutes = {"Ghostty": 120, "Google Chrome": 60, "Code": 15, "(idle)": 45}
@@ -56,6 +87,13 @@ class SampleTests(unittest.TestCase):
         self.assertEqual(r["apps"][0], {"name": "Ghostty", "minutes": 120, "percent": 50.0})
         self.assertEqual(r["apps"][1]["percent"], 25.0)
         self.assertEqual([a["name"] for a in r["apps"]], ["Ghostty", "Google Chrome", "Code"])
+
+    def test_not_detected_is_not_an_app(self):
+        r = up.app_report({"Ghostty": 30, "(not detected)": 6, "(unknown)": 4, "(idle)": 10})
+        self.assertEqual([a["name"] for a in r["apps"]], ["Ghostty"])
+        self.assertEqual(r["undetected_min"], 10)
+        self.assertEqual(r["awake_min"], 50)
+        self.assertEqual(r["apps"][0]["percent"], 60.0)
 
     def test_empty_day(self):
         r = up.app_report({})

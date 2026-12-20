@@ -39,12 +39,26 @@ TOP_COMMANDS = 8
 # Asking macOS (each returns None if it can't tell)
 # ------------------------------------------------------------------
 
+# Full paths: Übersicht starts us with a very short PATH, so we never rely on it.
+LSAPPINFO = "/usr/bin/lsappinfo"
+OSASCRIPT = "/usr/bin/osascript"
+IOREG = "/usr/sbin/ioreg"
+
+# Plan B for the front app: ask AppKit (NSWorkspace) through JavaScript for Automation.
+# This only READS which app is in front; it sends no commands to other apps,
+# so macOS asks for no permission.
+FRONT_APP_JXA = 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.frontmostApplication.localizedName.js'
+
+
 def run(cmd):
+    """Run a command; return (stdout, stderr). Never raises."""
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
-        return out.stdout if out.returncode == 0 else ""
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
+        if out.returncode != 0:
+            return "", (out.stderr or "exit code " + str(out.returncode)).strip()
+        return out.stdout, ""
+    except (OSError, subprocess.TimeoutExpired) as problem:
+        return "", str(problem)
 
 
 def parse_app_name(text):
@@ -53,11 +67,38 @@ def parse_app_name(text):
     return match.group(1) if match else None
 
 
-def front_app():
-    asn = run(["lsappinfo", "front"]).strip()
-    if not asn:
+def front_app_lsappinfo(notes):
+    asn, err = run([LSAPPINFO, "front"])
+    asn = asn.strip()
+    notes.append("lsappinfo front -> " + repr(asn[:80]) + (" err=" + err[:120] if err else ""))
+    if not asn or "NULL" in asn:
         return None
-    return parse_app_name(run(["lsappinfo", "info", "-only", "name", asn]))
+    info, err = run([LSAPPINFO, "info", "-only", "name", asn])
+    notes.append("lsappinfo info -> " + repr(info.strip()[:120]) + (" err=" + err[:120] if err else ""))
+    return parse_app_name(info)
+
+
+def front_app_appkit(notes):
+    name, err = run([OSASCRIPT, "-l", "JavaScript", "-e", FRONT_APP_JXA])
+    name = name.strip()
+    notes.append("appkit -> " + repr(name[:80]) + (" err=" + err[:120] if err else ""))
+    return name or None
+
+
+def front_app(debug_path=None):
+    """Name of the app in front. Tries lsappinfo, then AppKit.
+    If both fail, writes what macOS answered to debug_path (so we can see why)."""
+    notes = []
+    name = front_app_lsappinfo(notes) or front_app_appkit(notes)
+    if name is None and debug_path:
+        try:
+            with open(os.path.expanduser(debug_path), "w") as f:
+                f.write(datetime.datetime.now().isoformat(timespec="seconds") + "\n")
+                f.write("PATH=" + os.environ.get("PATH", "") + "\n")
+                f.write("\n".join(notes) + "\n")
+        except OSError:
+            pass
+    return name
 
 
 def parse_idle_seconds(text):
@@ -67,7 +108,8 @@ def parse_idle_seconds(text):
 
 
 def idle_seconds():
-    return parse_idle_seconds(run(["ioreg", "-c", "IOHIDSystem"]))
+    out, err = run([IOREG, "-c", "IOHIDSystem"])
+    return parse_idle_seconds(out)
 
 
 # ------------------------------------------------------------------
@@ -80,7 +122,7 @@ def sample_file(data_dir, day):
 
 def add_sample(data_dir, now, app, idle):
     """Write 'HH:MM <tab> App' for this minute (only once per minute)."""
-    label = "(idle)" if (idle is not None and idle >= IDLE_LIMIT_SEC) else (app or "(unknown)")
+    label = "(idle)" if (idle is not None and idle >= IDLE_LIMIT_SEC) else (app or "(not detected)")
     path = sample_file(data_dir, now.date())
     os.makedirs(os.path.dirname(path), exist_ok=True)
     minute = now.strftime("%H:%M")
@@ -109,17 +151,22 @@ def read_samples(data_dir, days):
     return minutes
 
 
+NOT_AN_APP = ("(idle)", "(not detected)", "(unknown)")   # "(unknown)" = older samples
+
+
 def app_report(minutes):
     awake = sum(minutes.values())
     idle = minutes.get("(idle)", 0)
+    undetected = minutes.get("(not detected)", 0) + minutes.get("(unknown)", 0)
     apps = []
     for name, count in minutes.items():
-        if name == "(idle)":
+        if name in NOT_AN_APP:
             continue
         share = round(100 * count / awake, 1) if awake else 0.0
         apps.append({"name": name, "minutes": count, "percent": share})
     apps.sort(key=lambda a: -a["minutes"])
-    return {"awake_min": awake, "active_min": awake - idle, "idle_min": idle, "apps": apps[:TOP_APPS],
+    return {"awake_min": awake, "active_min": awake - idle, "idle_min": idle,
+            "undetected_min": undetected, "apps": apps[:TOP_APPS],
             "other_apps": len(apps) - min(len(apps), TOP_APPS)}
 
 
@@ -235,6 +282,8 @@ def print_report(report):
         print(period.upper() + ":  awake " + hours(a["awake_min"]) + "  (active " + hours(a["active_min"]) + ", idle " + hours(a["idle_min"]) + ")")
         for app in a["apps"]:
             print("   " + str(app["percent"]).rjust(5) + "%  " + hours(app["minutes"]).rjust(7) + "  " + app["name"])
+        if a["undetected_min"]:
+            print("   " + str(a["undetected_min"]) + " min: front app not detected (see ~/.usage-pulse/debug.log)")
         note = "" if c["timed"] else "  (history has no times: showing ALL history)"
         print("   commands: " + str(c["total"]) + note)
         print("   " + ", ".join(t["name"] + " " + str(t["count"]) for t in c["tools"]))
@@ -252,7 +301,7 @@ def main(argv=None):
 
     now = datetime.datetime.now()
     if args.action == "tick":
-        add_sample(args.data, now, front_app(), idle_seconds())
+        add_sample(args.data, now, front_app(os.path.join(args.data, "debug.log")), idle_seconds())
     report = build_report(args.data, args.history, now)
     write_json(os.path.join(args.data, "report.json"), report)
     if args.print:

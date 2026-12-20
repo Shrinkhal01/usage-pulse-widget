@@ -5,13 +5,16 @@
 
 import { run } from "uebersicht";
 
-// ---------- settings you may change ----------
-const PROJECT = "~/Shrinkhal-Github/usage-pulse-widget";
-// -------------------------------------------------
+// Finds this repo wherever you cloned it: Übersicht reaches the widget through a
+// symlink (install.sh makes it), and `cd -P` follows that link back to the real folder.
+// Works whether Übersicht runs the command from its widgets folder or from inside the widget.
+const FIND_REPO =
+  `W=usage-pulse.widget; [ -d "$W" ] || W=.; ` +
+  `REPO="$(cd -P "$W/../.." 2>/dev/null && pwd)"`;
 
 export const command =
-  `mkdir -p ~/.usage-pulse; ` +
-  `/usr/bin/python3 ${PROJECT}/backend/usage.py tick >/dev/null 2>~/.usage-pulse/error.log; ` +
+  `${FIND_REPO}; mkdir -p ~/.usage-pulse; ` +
+  `/usr/bin/python3 "$REPO/backend/usage.py" tick >/dev/null 2>~/.usage-pulse/error.log; ` +
   `cat ~/.usage-pulse/report.json`;
 
 export const refreshFrequency = 60 * 1000; // one sample per minute
@@ -321,6 +324,9 @@ export const render = (state, dispatch) => {
                right={<span><b>{a.percent}%</b> · {hm(a.minutes)}</span>} />
         ))}
         {apps.other_apps > 0 && <div className="note">+{apps.other_apps} other apps</div>}
+        {apps.undetected_min > 0 && (
+          <div className="note">{hm(apps.undetected_min)} where the front app was not detected · see ~/.usage-pulse/debug.log</div>
+        )}
 
         <div className="section">TERMINAL · {cmds.total} COMMANDS</div>
         {!cmds.timed && <div className="note">History has no timestamps, so this is all-time. Add “setopt EXTENDED_HISTORY” to ~/.zshrc.</div>}
