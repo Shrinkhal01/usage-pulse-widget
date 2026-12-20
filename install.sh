@@ -3,6 +3,10 @@
 cd "$(dirname "$0")" || exit 1
 
 WIDGETS="$HOME/Library/Application Support/Übersicht/widgets"
+if ! ls /Applications | grep -qi "bersicht"; then
+  echo "Übersicht is not installed. Get it with:  brew install --cask ubersicht"
+  exit 1
+fi
 mkdir -p "$WIDGETS"
 ln -sfn "$PWD/ubersicht/usage-pulse.widget" "$WIDGETS/usage-pulse.widget"
 echo "Linked widget into: $WIDGETS"
