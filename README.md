@@ -1,6 +1,6 @@
-<img src="assets/icon.png" width="96" alt="Usage Pulse icon">
-
 # Usage Pulse
+
+[![Tests](https://github.com/Shrinkhal01/usage-pulse-widget/actions/workflows/tests.yml/badge.svg)](https://github.com/Shrinkhal01/usage-pulse-widget/actions/workflows/tests.yml)
 
 A **macOS desktop widget** that shows **where your Mac time goes**:
 
@@ -127,9 +127,13 @@ install.sh                            links the widget into Übersicht
 
 ## Related widgets
 
-Same look, same controls: **Repo Radar** (git status of all your repos), **Contest Clock** (Codeforces / LeetCode / CodeChef / AtCoder countdowns), **Phase Board** (project phases and next steps).
+Same look, same controls: [**Repo Radar**](https://github.com/Shrinkhal01/repo-radar-widget) (git status of all your repos) and [**Contest Clock**](https://github.com/Shrinkhal01/contest-clock-widget) (Codeforces / LeetCode / CodeChef / AtCoder countdowns).
 
 ## Credits
 
 - **Shrinkhal** ([@Shrinkhal01](https://github.com/Shrinkhal01)): idea, testing on a real Mac
 - **Claude** (Anthropic): pair programmer; wrote the backend, tests and widget with Shrinkhal
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
