@@ -19,61 +19,65 @@ export const command =
 
 export const refreshFrequency = 60 * 1000; // one sample per minute
 
-// Fourth card in the row (same grid as the others). Drag the header to move it.
+// Colours = Ubuntu 22.04 and its terminal, the same on all cards.
 export const className = `
+  /* Fourth card in the row, the same place as the NERD card. Drag the top to move it. */
   top: calc(36vh - 8px);
   left: calc(0.9vw + 3 * (max(20.3vw, 300px) + 1.02vw));
   box-sizing: border-box;
   width: max(20.3vw, 300px);
   height: 400px;
-  padding: 14px 16px 12px;
-  border-radius: 22px;
-  background: rgba(13, 17, 23, 0.94);
-  border: 1px solid #30363d;
-  color: #e6edf3;
-  font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
-  box-shadow: 0 8px 24px rgba(1, 4, 9, 0.6);
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid #3A3A3A;
+  background: #1E1E1E;
+  color: #F2F2F2;
+  font: 13px/1.4 Ubuntu, "Ubuntu Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
 
   [data-pulse-root] { height: 100%; display: flex; flex-direction: column; }
-  .top { display: flex; align-items: center; gap: 10px; cursor: grab; }
+
+  /* The top looks like the title bar of an Ubuntu window */
+  .top { display: flex; align-items: center; gap: 10px; padding: 9px 14px; cursor: grab;
+         background: #300A24; border-bottom: 1px solid #3A3A3A; }
   .top:active { cursor: grabbing; }
-  .big { font-size: 30px; font-weight: 700; line-height: 1; color: #3fb950; white-space: nowrap; }
-  .title { font-weight: 600; font-size: 14px; color: #e6edf3; }
-  .label { flex: 1; color: #7d8590; line-height: 1.35; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .logo { width: 18px; height: 18px; border-radius: 5px; vertical-align: -3px; margin-right: 6px; }
+  .title { color: #F2F2F2; font-weight: 700; font-size: 14px; }
+  .label { color: #C5C5C5; font-size: 12px; line-height: 1.4; }
+  .logo { width: 16px; height: 16px; border-radius: 3px; vertical-align: -3px; margin-right: 6px; }
 
-  .switch { display: flex; margin-top: 10px; border: 1px solid #30363d; border-radius: 6px; overflow: hidden; width: max-content; }
-  .switch span { padding: 2px 12px; font-size: 11px; color: #7d8590; cursor: pointer; background: #161b22; }
-  .switch span.on { color: #ffffff; background: #238636; }
-
-  /* The list scrolls (trackpad / mouse wheel). The bottom fades only while
-     there is more below, so the last row is clear once you reach it. */
-  .list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; margin-top: 8px;
+  /* The list scrolls. The bottom fades only while there is more below. */
+  .list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 14px;
           overscroll-behavior: contain; scrollbar-width: thin; }
   .list::-webkit-scrollbar { width: 6px; }
   .list::-webkit-scrollbar-track { background: transparent; }
-  .list::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  .list::-webkit-scrollbar-thumb { background: #3A3A3A; border-radius: 3px; }
+  .list::-webkit-scrollbar-thumb:hover { background: #888888; }
   .list.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); }
 
-  .section { margin: 8px 0 4px; color: #7d8590; font-size: 10px; font-weight: 600; letter-spacing: 0.02em; }
-  .bar-row { padding: 4px 0; }
-  .bar-top { display: flex; gap: 6px; font-size: 11px; }
-  .bar-name { flex: 1; color: #e6edf3; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bar-num { color: #7d8590; white-space: nowrap; }
-  .bar-num b { color: #3fb950; font-weight: 600; }
-  .track { height: 6px; margin-top: 3px; border-radius: 3px; background: #21262d; overflow: hidden; }
-  .fill { height: 100%; border-radius: 3px; background: #3fb950; }
-  .fill.git { background: #238636; }
-  .pills { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
-  .pill { font-size: 10px; padding: 0 7px; line-height: 17px; border-radius: 2em;
-          color: #3fb950; border: 1px solid rgba(46,160,67,0.4); background: rgba(46,160,67,0.12); }
-  .note { color: #7d8590; font-size: 10px; padding: 4px 0; }
-
-  .foot { margin-top: auto; padding-top: 8px; border-top: 1px solid #21262d; color: #7d8590; font-size: 10px; }
-  .grip { position: absolute; right: 7px; bottom: 7px; width: 12px; height: 12px;
-          cursor: nwse-resize; opacity: 0.4;
-          border-right: 2px solid #7d8590; border-bottom: 2px solid #7d8590; border-radius: 0 0 4px 0; }
+  .foot { margin-top: auto; padding: 6px 14px 7px; border-top: 1px solid #3A3A3A; color: #888888; font-size: 11px;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grip { position: absolute; right: 5px; bottom: 5px; width: 9px; height: 9px; cursor: nwse-resize; opacity: 0.5;
+          border-right: 2px solid #888888; border-bottom: 2px solid #888888; }
   .grip:hover { opacity: 1; }
+
+  .top .label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .big { font: 700 26px/1 "Ubuntu Mono", "JetBrains Mono", Menlo, monospace; word-spacing: -0.3em; color: #E95420; white-space: nowrap; }
+
+  .switch { display: flex; width: max-content; margin: 10px 14px 0; border: 1px solid #3A3A3A; border-radius: 3px; overflow: hidden; }
+  .switch span { padding: 2px 12px; font-size: 12px; color: #C5C5C5; background: #2C2C2C; cursor: pointer; }
+  .switch span.on { background: #E95420; color: #1A0802; font-weight: 700; }
+
+  .section { margin: 10px 0 4px; color: #FF7E4D; font: 12px/1.4 "Ubuntu Mono", "JetBrains Mono", Menlo, monospace; }
+  .bar-row { padding: 4px 0; }
+  .bar-top { display: flex; gap: 6px; font-size: 12px; }
+  .bar-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-num { color: #888888; font-family: "Ubuntu Mono", "JetBrains Mono", Menlo, monospace; white-space: nowrap; }
+  .bar-num b { color: #F2F2F2; font-weight: 400; }
+  .track { height: 4px; margin-top: 3px; background: #3A3A3A; overflow: hidden; }
+  .fill { height: 100%; background: #E95420; }
+  .fill.git { background: #D58AE8; }
+  .pills { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 4px; }
+  .pill { padding: 0 6px; font: 11px/17px "Ubuntu Mono", "JetBrains Mono", Menlo, monospace; color: #D58AE8; border: 1px solid #3A3A3A; border-radius: 3px; }
+  .note { padding: 4px 0; color: #888888; font-size: 11px; }
 `;
 
 // ---------- Today / Week switch ----------
